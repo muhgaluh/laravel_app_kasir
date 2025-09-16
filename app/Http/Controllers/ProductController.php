@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Product;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class ProductController extends Controller
+{
+    public function index(){
+        $products = Product::all();
+        confirmDelete('Hapus Data', 'Apakah Anda Ingin Menghapus Data Ini?');
+        return view('product.index', compact('products'));
+    }
+
+        public function store(Request $request){
+        $id = $request->id;
+        $request->validate([
+            'nama_product'      => 'required|unique:products,nama_produk,'.$id,
+            'harga_jual'        => 'required|numeric|min:0',
+            'harga_beli_pokok'  => 'required|numeric|min:0',
+            'kategori_id'       => 'required|exists:kategoris,id',
+            'stok'              => 'required|numeric|min:0',
+            'stok_minimal'      => 'required|numeric|min:0',
+            
+        ], [
+            'nama_product.required'    => 'Nama Produk Harus Diisi',
+            'nama_product.unique'      => 'Nama Produk Sudah Ada',
+            'harga_jual.required'       => 'Harga Jual Harus Diisi',
+            'harga_jual.numeric'        => 'Harga Jual Harus Berupa Angka',
+            'harga_jual.min'            => 'Harga Jual Minimal 0',
+            'harga_beli_pokok.required' => 'Harga Beli Pokok Harus Diisi',
+            'harga_beli_pokok.numeric'  => 'Harga Beli Pokok Harus Berupa Angka',
+            'harga_beli_pokok.min'      => 'Harga Beli Pokok Minimal 0',
+            'kategori_id.required'      => 'Kategori Harus Diisi',
+            'kategori_id.exists'        => 'Kategori Tidak Valid',
+            'stok.required'             => 'Stok Harus Diisi',
+            'stok.numeric'              => 'Stok Harus Berupa Angka',
+        ]);
+        
+        $newRequest = [
+            'id' => $id,
+            'nama_produk' => $request->nama_product,
+            'harga_jual' => $request->harga_jual,
+            'harga_beli_pokok' => $request->harga_beli_pokok,
+            'kategori_id' => $request->kategori_id,
+            'stok' => $request->stok,
+            'stok_minimal' => $request->stok_minimal,
+            'is_active' => $request->is_active ? true : false,
+        ];
+
+        if(!$id){
+            $newRequest['sku'] = Product::nomorSku();
+        }
+        Product::updateOrCreate(
+            [
+                'id' => $id
+            ], $newRequest
+            );
+        
+        toast()->success('Data Berhasil Disimpan');
+        return redirect()->route('master-data.product.index');
+    }
+
+    public function destroy(String $id){
+        $product = Product::find($id);
+        $product->delete();
+        toast()->success('Data Berhasil Dihapus');
+        return redirect()->route('master-data.product.index');
+    }
+}
